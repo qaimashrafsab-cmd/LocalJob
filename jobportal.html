@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WorkBridge — Local Job Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --clay: #e8e0d5;
+    --ink: #1a1410;
+    --amber: #d4820a;
+    --amber-light: #f0a832;
+    --rust: #b84c27;
+    --sage: #4a7c59;
+    --cream: #faf7f2;
+    --muted: #8a7f75;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); }
+  .display { font-family: 'Playfair Display', serif; }
+
+  /* NAV */
+  nav { background: var(--ink); position: sticky; top: 0; z-index: 100; }
+  .nav-link { color: #ccc; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.2s; cursor: pointer; }
+  .nav-link:hover, .nav-link.active { color: var(--amber-light); }
+
+  /* SECTIONS */
+  section { display: none; }
+  section.active { display: block; }
+
+  /* HERO */
+  .hero-bg {
+    background: var(--ink);
+    background-image:
+      radial-gradient(ellipse 80% 60% at 70% 40%, rgba(212,130,10,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(184,76,39,0.12) 0%, transparent 60%);
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+  }
+  .tag-pill {
+    display: inline-block;
+    background: rgba(212,130,10,0.15);
+    border: 1px solid rgba(212,130,10,0.4);
+    color: var(--amber-light);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+  .hero-title { font-size: clamp(2.8rem, 6vw, 5rem); line-height: 1.06; color: #fff; }
+  .hero-title span { color: var(--amber-light); }
+  .hero-sub { color: #a09890; font-size: 1.05rem; max-width: 500px; line-height: 1.7; }
+
+  /* SEARCH BAR */
+  .search-bar {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow: hidden;
+    max-width: 640px;
+  }
+  .search-bar input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 14px 18px;
+    flex: 1;
+  }
+  .search-bar input::placeholder { color: #6b6057; }
+  .search-bar button {
+    background: var(--amber);
+    border: none;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    padding: 14px 22px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .search-bar button:hover { background: var(--amber-light); }
+
+  /* STATS */
+  .stat-num { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--amber-light); }
+
+  /* JOB CARD */
+  .job-card {
+    background: #fff;
+    border: 1px solid #ece6dd;
+    border-radius: 14px;
+    padding: 22px 24px;
+    transition: box-shadow 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .job-card:hover {
+    box-shadow: 0 8px 32px rgba(26,20,16,0.10);
+    transform: translateY(-2px);
+  }
+  .job-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .badge-ft { background: #eef6f1; color: var(--sage); }
+  .badge-pt { background: #fef3e2; color: var(--amber); }
+  .badge-remote { background: #fdeee9; color: var(--rust); }
+  .badge-govt { background: #e8eaf6; color: #3949ab; }
+
+  .company-logo {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-weight: 700; font-size: 1rem;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  /* FILTERS */
+  .filter-pill {
+    border: 1px solid #ddd5c8;
+    background: #fff;
+    color: var(--muted);
+    font-size: 0.8rem;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-pill:hover, .filter-pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  /* BTN */
+  .btn-primary {
+    background: var(--amber);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+    border: none;
+    padding: 12px 26px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    display: inline-block;
+    text-align: center;
+  }
+  .btn-primary:hover { background: var(--amber-light); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 11px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-block;
+  }
+  .btn-outline:hover { background: var(--ink); color: #fff; }
+
+  /* CATEGORY CARD */
+  .cat-card {
+    border-radius: 14px;
+    padding: 26px 22px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 36px rgba(0,0,0,0.12); }
+  .cat-icon { font-size: 2rem; margin-bottom: 10px; }
+
+  /* FORM */
+  .form-label { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    border: 1.5px solid #ddd5c8;
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--amber); }
+  textarea.form-input { resize: vertical; min-height: 120px; }
+
+  /* MODAL / DETAIL OVERLAY */
+  #job-detail-modal {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(26,20,16,0.55);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  #job-detail-modal.open { display: flex; }
+  .modal-box {
+    background: var(--cream);
+    border-radius: 18px;
+    max-width: 680px; width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 36px 38px;
+    position: relative;
+  }
+
+  /* SECTION HEADERS */
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 10px;
+  }
+
+  /* FOOTER */
+  footer { background: var(--ink); color: #8a7f75; }
+  footer a { color: #8a7f75; text-decoration: none; font-size: 0.85rem; }
+  footer a:hover { color: var(--amber-light); }
+
+  /* ABOUT / CONTACT SECTIONS */
+  .about-stripe { background: var(--amber); height: 4px; width: 48px; border-radius: 2px; margin-bottom: 18px; }
+
+  /* AUTH TABS */
+  .auth-tab { padding: 10px 28px; border-bottom: 2px solid transparent; font-weight: 600; cursor: pointer; font-size: 0.9rem; color: var(--muted); transition: all 0.15s; }
+  .auth-tab.active { border-color: var(--amber); color: var(--ink); }
+
+  /* Animations */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-up { animation: fadeUp 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="py-4 px-6 flex items-center justify-between">
+  <div class="flex items-center gap-2">
+    <div style="width:32px;height:32px;background:var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="8" width="14" height="8" rx="2" fill="white"/><rect x="6" y="4" width="6" height="6" rx="1" fill="white" opacity="0.7"/></svg>
+    </div>
+    <span class="display text-white font-bold text-lg">Work<span style="color:var(--amber-light)">Bridge</span></span>
+  </div>
+  <div class="hidden md:flex items-center gap-7">
+    <span class="nav-link active" onclick="showSection('home')">Home</span>
+    <span class="nav-link" onclick="showSection('jobs')">Find Jobs</span>
+    <span class="nav-link" onclick="showSection('categories')">Categories</span>
+    <span class="nav-link" onclick="showSection('post')">Post a Job</span>
+    <span class="nav-link" onclick="showSection('about')">About</span>
+    <span class="nav-link" onclick="showSection('contact')">Contact</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <button class="btn-outline text-sm py-2 px-4" onclick="showSection('auth')" style="color:#fff;border-color:#555;">Login</button>
+    <button class="btn-primary text-sm py-2 px-4" onclick="showSection('auth')">Sign Up</button>
+  </div>
+</nav>
+
+<!-- JOB DETAIL MODAL -->
+<div id="job-detail-modal">
+  <div class="modal-box">
+    <button onclick="closeModal()" style="position:absolute;top:18px;right:20px;background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- ========================= HOME ========================= -->
+<section id="home" class="active">
+  <!-- Hero -->
+  <div class="hero-bg px-6 md:px-16">
+    <div style="max-width:1200px;margin:0 auto;width:100%;padding:60px 0;">
+      <div class="fade-up">
+        <span class="tag-pill mb-5">🌍 Quetta's #1 Local Job Portal</span>
+        <h1 class="display hero-title mt-5 mb-6">Find Your Next<br><span>Local Opportunity</span><br>Today.</h1>
+        <p class="hero-sub mb-8">WorkBridge connects job seekers with employers across Balochistan — from government posts to private sector and freelance opportunities.</p>
+        <div class="search-bar mb-4">
+          <input type="text" id="hero-search" placeholder="Search jobs, companies, skills…" />
+          <select style="background:transparent;border:none;border-left:1px solid rgba(255,255,255,0.12);color:#999;padding:14px 14px;outline:none;font-family:'DM Sans',sans-serif;font-size:0.85rem;">
+            <option style="background:#1a1410;">All Locations</option>
+            <option style="background:#1a1410;">Quetta</option>
+            <option style="background:#1a1410;">Turbat</option>
+            <option style="background:#1a1410;">Khuzdar</option>
+          </select>
+          <button onclick="heroSearch()">Search Jobs</button>
+        </div>
+        <p style="color:#6b6057;font-size:0.8rem;">Popular: Government, IT, Education, Healthcare, Sales</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="flex gap-10 mt-16 flex-wrap">
+        <div><div class="stat-num">1,240+</div><div style="color:#6b6057;font-size:0.82rem;margin-top:2px;">Active Jobs</div></div>
+        <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+        <div><div class="stat-num">380+</div><div style="color:#6b6057;font-size:0.82rem;margin-top:2px;">Companies</div></div>
+        <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+        <div><div class="stat-num">18k+</div><div style="color:#6b6057;font-size:0.82rem;margin-top:2px;">Job Seekers</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Featured Jobs -->
+  <div style="max-width:1200px;margin:0 auto;padding:64px 24px;">
+    <div class="flex items-end justify-between mb-8">
+      <div>
+        <div class="section-label">Featured Listings</div>
+        <h2 class="display text-3xl font-bold" style="color:var(--ink);">Hot Jobs Right Now</h2>
+      </div>
+      <button class="btn-outline" onclick="showSection('jobs')">View All Jobs →</button>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4" id="featured-jobs"></div>
+  </div>
+
+  <!-- Quick Categories -->
+  <div style="background:#fff;padding:56px 24px;">
+    <div style="max-width:1200px;margin:0 auto;">
+      <div class="section-label text-center">Browse by Category</div>
+      <h2 class="display text-3xl font-bold text-center mb-10" style="color:var(--ink);">Every Field. Every Skill.</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="home-cats"></div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div style="background:var(--ink);padding:72px 24px;text-align:center;">
+    <div style="max-width:560px;margin:0 auto;">
+      <div class="section-label" style="text-align:center;">For Employers</div>
+      <h2 class="display text-4xl font-bold mb-4" style="color:#fff;">Hire Local Talent<br>in <span style="color:var(--amber-light);">Days, Not Months</span></h2>
+      <p style="color:#8a7f75;margin-bottom:28px;font-size:0.97rem;line-height:1.7;">Post unlimited job listings and reach thousands of qualified candidates across Balochistan.</p>
+      <button class="btn-primary" style="font-size:1rem;padding:14px 36px;" onclick="showSection('post')">Post a Job — It's Free</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= FIND JOBS ========================= -->
+<section id="jobs">
+  <div style="background:var(--ink);padding:48px 24px 40px;">
+    <div style="max-width:1100px;margin:0 auto;">
+      <div class="section-label">Opportunities</div>
+      <h1 class="display text-4xl font-bold text-white mb-2">Browse All Jobs</h1>
+      <p style="color:#8a7f75;">Find the right role from hundreds of verified listings.</p>
+    </div>
+  </div>
+  <div style="max-width:1100px;margin:0 auto;padding:36px 24px;">
+    <!-- Search + Filters -->
+    <div class="flex flex-wrap gap-3 mb-6 items-center">
+      <input type="text" id="jobs-search" class="form-input" style="max-width:300px;" placeholder="Search title, skill, company…" oninput="filterJobs()"/>
+      <select class="form-input" id="filter-type" style="max-width:160px;" onchange="filterJobs()">
+        <option value="">All Types</option>
+        <option>Full-Time</option>
+        <option>Part-Time</option>
+        <option>Remote</option>
+        <option>Contract</option>
+      </select>
+      <select class="form-input" id="filter-cat" style="max-width:160px;" onchange="filterJobs()">
+        <option value="">All Categories</option>
+        <option>IT & Tech</option>
+        <option>Education</option>
+        <option>Government</option>
+        <option>Healthcare</option>
+        <option>Sales</option>
+        <option>Finance</option>
+      </select>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-8">
+      <span class="filter-pill active" onclick="filterPill(this,'')">All</span>
+      <span class="filter-pill" onclick="filterPill(this,'Quetta')">Quetta</span>
+      <span class="filter-pill" onclick="filterPill(this,'Turbat')">Turbat</span>
+      <span class="filter-pill" onclick="filterPill(this,'Khuzdar')">Khuzdar</span>
+      <span class="filter-pill" onclick="filterPill(this,'Remote')">Remote</span>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4" id="jobs-list"></div>
+    <div class="text-center mt-8">
+      <button class="btn-outline" id="load-more" onclick="loadMore()">Load More Jobs</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= POST A JOB ========================= -->
+<section id="post">
+  <div style="background:var(--ink);padding:48px 24px 40px;">
+    <div style="max-width:700px;margin:0 auto;">
+      <div class="section-label">Employers</div>
+      <h1 class="display text-4xl font-bold text-white mb-2">Post a New Job</h1>
+      <p style="color:#8a7f75;">Fill in the details below to publish your listing and reach local talent.</p>
+    </div>
+  </div>
+  <div style="max-width:700px;margin:0 auto;padding:48px 24px;">
+    <div style="background:#fff;border-radius:18px;padding:36px 32px;border:1px solid #ece6dd;">
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <label class="form-label">Job Title *</label>
+          <input class="form-input" placeholder="e.g. Software Engineer" />
+        </div>
+        <div>
+          <label class="form-label">Company Name *</label>
+          <input class="form-input" placeholder="Your company name" />
+        </div>
+        <div>
+          <label class="form-label">Category *</label>
+          <select class="form-input">
+            <option>IT & Tech</option>
+            <option>Education</option>
+            <option>Government</option>
+            <option>Healthcare</option>
+            <option>Sales & Marketing</option>
+            <option>Finance</option>
+            <option>Engineering</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Job Type *</label>
+          <select class="form-input">
+            <option>Full-Time</option>
+            <option>Part-Time</option>
+            <option>Remote</option>
+            <option>Contract</option>
+            <option>Internship</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Location *</label>
+          <input class="form-input" placeholder="City / Remote" />
+        </div>
+        <div>
+          <label class="form-label">Salary Range</label>
+          <input class="form-input" placeholder="e.g. PKR 50,000–80,000" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="form-label">Job Description *</label>
+          <textarea class="form-input" placeholder="Describe the role, responsibilities, and what a typical day looks like…"></textarea>
+        </div>
+        <div class="md:col-span-2">
+          <label class="form-label">Requirements</label>
+          <textarea class="form-input" style="min-height:90px;" placeholder="Education, experience, skills required…"></textarea>
+        </div>
+        <div>
+          <label class="form-label">Contact Email *</label>
+          <input class="form-input" type="email" placeholder="hr@company.com" />
+        </div>
+        <div>
+          <label class="form-label">Application Deadline</label>
+          <input class="form-input" type="date" />
+        </div>
+      </div>
+      <button class="btn-primary mt-8 w-full" style="padding:14px;font-size:1rem;" onclick="sendJobPost()">Publish Job Listing</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= CATEGORIES ========================= -->
+<section id="categories">
+  <div style="background:var(--ink);padding:48px 24px 40px;">
+    <div style="max-width:1100px;margin:0 auto;">
+      <div class="section-label">Explore</div>
+      <h1 class="display text-4xl font-bold text-white mb-2">Job Categories</h1>
+      <p style="color:#8a7f75;">Browse opportunities by field and jump straight to what suits you.</p>
+    </div>
+  </div>
+  <div style="max-width:1100px;margin:0 auto;padding:48px 24px;">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-5" id="all-cats"></div>
+  </div>
+</section>
+
+<!-- ========================= ABOUT ========================= -->
+<section id="about">
+  <div style="background:var(--ink);padding:56px 24px 48px;">
+    <div style="max-width:860px;margin:0 auto;">
+      <div class="section-label">Our Mission</div>
+      <h1 class="display text-5xl font-bold text-white mb-4">Built for <span style="color:var(--amber-light);">Balochistan.</span><br>Built for Everyone.</h1>
+      <p style="color:#8a7f75;font-size:1.05rem;line-height:1.8;max-width:620px;">WorkBridge was founded to solve a simple but painful problem — the gap between local employers and local talent. Too many qualified people go jobless because they simply don't hear about the right opportunities.</p>
+    </div>
+  </div>
+  <div style="max-width:860px;margin:0 auto;padding:64px 24px;">
+    <div class="grid md:grid-cols-3 gap-8 mb-16">
+      <div>
+        <div class="about-stripe"></div>
+        <h3 class="display text-xl font-bold mb-3" style="color:var(--ink);">Local First</h3>
+        <p style="color:var(--muted);line-height:1.7;font-size:0.92rem;">We prioritize jobs in Balochistan — every listing is verified and relevant to the region, not generic board spam.</p>
+      </div>
+      <div>
+        <div class="about-stripe" style="background:var(--rust);"></div>
+        <h3 class="display text-xl font-bold mb-3" style="color:var(--ink);">Free for Seekers</h3>
+        <p style="color:var(--muted);line-height:1.7;font-size:0.92rem;">Job seekers always search, apply, and connect completely free. No hidden fees, no paywalls on applications.</p>
+      </div>
+      <div>
+        <div class="about-stripe" style="background:var(--sage);"></div>
+        <h3 class="display text-xl font-bold mb-3" style="color:var(--ink);">Verified Listings</h3>
+        <p style="color:var(--muted);line-height:1.7;font-size:0.92rem;">Every employer is vetted before posting. We maintain quality so you spend time applying, not filtering spam.</p>
+      </div>
+    </div>
+    <div style="background:var(--clay);border-radius:18px;padding:40px 36px;text-align:center;">
+      <h2 class="display text-3xl font-bold mb-3" style="color:var(--ink);">Join Our Growing Community</h2>
+      <p style="color:var(--muted);margin-bottom:24px;">Whether you're a fresh graduate or a seasoned professional — your next chapter starts here.</p>
+      <div class="flex gap-4 justify-center flex-wrap">
+        <button class="btn-primary" onclick="showSection('auth')">Create Free Account</button>
+        <button class="btn-outline" onclick="showSection('jobs')">Browse Jobs</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= CONTACT ========================= -->
+<section id="contact">
+  <div style="background:var(--ink);padding:48px 24px 40px;">
+    <div style="max-width:700px;margin:0 auto;">
+      <div class="section-label">Get in Touch</div>
+      <h1 class="display text-4xl font-bold text-white mb-2">Contact Us</h1>
+      <p style="color:#8a7f75;">Have a question, suggestion, or need help? We're here.</p>
+    </div>
+  </div>
+  <div style="max-width:900px;margin:0 auto;padding:56px 24px;">
+    <div class="grid md:grid-cols-2 gap-10">
+      <!-- Info -->
+      <div>
+        <h3 class="display text-2xl font-bold mb-6" style="color:var(--ink);">Reach Out Directly</h3>
+        <div class="flex flex-col gap-5">
+          <div class="flex items-start gap-4">
+            <div style="width:44px;height:44px;background:var(--clay);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.1rem;">📧</div>
+            <div>
+              <div style="font-weight:600;font-size:0.85rem;margin-bottom:2px;">Email Support</div>
+              <div style="color:var(--amber);font-size:0.9rem;">qaimashrafsab@gmail.com</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <div style="width:44px;height:44px;background:var(--clay);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.1rem;">📞</div>
+            <div>
+              <div style="font-weight:600;font-size:0.85rem;margin-bottom:2px;">Phone / WhatsApp</div>
+              <div style="color:var(--amber);font-size:0.9rem;"><a href="https://wa.me/923132439088" target="_blank" style="color:var(--amber);text-decoration:none;">+92 313 2439088 (WhatsApp)</a></div>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <div style="width:44px;height:44px;background:var(--clay);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.1rem;">📍</div>
+            <div>
+              <div style="font-weight:600;font-size:0.85rem;margin-bottom:2px;">Office</div>
+              <div style="color:var(--muted);font-size:0.9rem;">Quetta, Balochistan, Pakistan</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <div style="width:44px;height:44px;background:var(--clay);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.1rem;">🕐</div>
+            <div>
+              <div style="font-weight:600;font-size:0.85rem;margin-bottom:2px;">Hours</div>
+              <div style="color:var(--muted);font-size:0.9rem;">Mon–Sat: 9:00 AM – 6:00 PM PKT</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Form -->
+      <div style="background:#fff;border-radius:16px;padding:30px;border:1px solid #ece6dd;">
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="form-label">Your Name</label>
+            <input class="form-input" placeholder="Full name" />
+          </div>
+          <div>
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" placeholder="your@email.com" />
+          </div>
+          <div>
+            <label class="form-label">Subject</label>
+            <select class="form-input">
+              <option>General Inquiry</option>
+              <option>Employer Support</option>
+              <option>Technical Issue</option>
+              <option>Report a Listing</option>
+              <option>Partnership</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Message</label>
+            <textarea class="form-input" placeholder="Describe your question or issue…"></textarea>
+          </div>
+          <button class="btn-primary w-full" onclick="sendContactForm()">Send Message</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= AUTH ========================= -->
+<section id="auth">
+  <div style="min-height:90vh;display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--cream);">
+    <div style="width:100%;max-width:460px;">
+      <div class="text-center mb-8">
+        <span class="display text-3xl font-bold" style="color:var(--ink);">Work<span style="color:var(--amber);">Bridge</span></span>
+        <p style="color:var(--muted);margin-top:6px;font-size:0.9rem;">Your local career platform</p>
+      </div>
+      <div style="background:#fff;border-radius:18px;border:1px solid #ece6dd;overflow:hidden;">
+        <!-- Role Tabs -->
+        <div style="display:flex;border-bottom:1px solid #ece6dd;">
+          <div class="auth-tab active" id="tab-seeker" onclick="switchRole('seeker')" style="flex:1;text-align:center;">Job Seeker</div>
+          <div class="auth-tab" id="tab-employer" onclick="switchRole('employer')" style="flex:1;text-align:center;">Employer</div>
+        </div>
+        <!-- Login / Sign Up Toggle -->
+        <div style="display:flex;background:#f5f0ea;">
+          <div class="auth-tab active" id="tab-login" onclick="switchAuth('login')" style="flex:1;text-align:center;border-bottom:none;" >Login</div>
+          <div class="auth-tab" id="tab-signup" onclick="switchAuth('signup')" style="flex:1;text-align:center;border-bottom:none;">Sign Up</div>
+        </div>
+        <div style="padding:28px 28px 32px;" id="auth-form">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+      <p class="text-center mt-5" style="color:var(--muted);font-size:0.8rem;">By continuing, you agree to WorkBridge's Terms & Privacy Policy.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="padding:48px 24px 28px;">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="grid md:grid-cols-4 gap-8 mb-10">
+      <div>
+        <div class="display text-xl font-bold text-white mb-3">Work<span style="color:var(--amber-light);">Bridge</span></div>
+        <p style="font-size:0.85rem;line-height:1.7;">Connecting local talent with local opportunities across Balochistan, Pakistan.</p>
+      </div>
+      <div>
+        <div style="color:#fff;font-weight:600;margin-bottom:12px;font-size:0.85rem;">Job Seekers</div>
+        <div class="flex flex-col gap-2">
+          <a href="#" onclick="showSection('jobs')">Browse Jobs</a>
+          <a href="#" onclick="showSection('categories')">Categories</a>
+          <a href="#" onclick="showSection('auth')">Create Account</a>
+        </div>
+      </div>
+      <div>
+        <div style="color:#fff;font-weight:600;margin-bottom:12px;font-size:0.85rem;">Employers</div>
+        <div class="flex flex-col gap-2">
+          <a href="#" onclick="showSection('post')">Post a Job</a>
+          <a href="#" onclick="showSection('auth')">Employer Login</a>
+        </div>
+      </div>
+      <div>
+        <div style="color:#fff;font-weight:600;margin-bottom:12px;font-size:0.85rem;">Company</div>
+        <div class="flex flex-col gap-2">
+          <a href="#" onclick="showSection('about')">About</a>
+          <a href="#" onclick="showSection('contact')">Contact</a>
+          <a href="#">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span style="font-size:0.8rem;">© 2025 WorkBridge. All rights reserved.</span>
+      <span style="font-size:0.8rem;">Made with ❤️ in Quetta, Balochistan</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+const JOBS = [
+  { id:1, title:"Senior Software Engineer", company:"TechQuetta Solutions", location:"Quetta", type:"Full-Time", cat:"IT & Tech", salary:"PKR 120k–180k", logo:"TQ", color:"#2563eb", posted:"2 days ago", desc:"We're looking for an experienced software engineer to lead backend development using Node.js and Python. You'll work on scalable APIs powering fintech products.", req:["5+ years experience","Node.js / Python","REST API design","Team leadership skills"] },
+  { id:2, title:"Primary School Teacher", company:"Beacon Light Academy", location:"Quetta", type:"Full-Time", cat:"Education", salary:"PKR 45k–60k", logo:"BL", color:"#059669", posted:"1 day ago", desc:"Join our passionate teaching team to educate students from grades 1–5. We value creativity, patience, and a student-first mindset.", req:["B.Ed or equivalent","2+ years teaching experience","English medium preferred"] },
+  { id:3, title:"District Health Officer", company:"Govt. of Balochistan", location:"Khuzdar", type:"Government", cat:"Government", salary:"BPS-18", logo:"GB", color:"#7c3aed", posted:"3 days ago", desc:"Responsible for overseeing public health initiatives in the Khuzdar district. Manage health teams and coordinate with provincial bodies.", req:["MBBS + MPH preferred","5+ years public health","Government service experience"] },
+  { id:4, title:"Sales Executive", company:"Pak Telecom Retail", location:"Quetta", type:"Full-Time", cat:"Sales", salary:"PKR 35k + commission", logo:"PT", color:"#dc2626", posted:"Today", desc:"Drive retail sales at our flagship Quetta store. Achieve monthly targets, manage customer relationships and upsell services.", req:["FA/BA minimum","2 years sales experience","Strong communication skills"] },
+  { id:5, title:"React / Next.js Developer", company:"Digital Nomads PK", location:"Remote", type:"Remote", cat:"IT & Tech", salary:"PKR 80k–130k", logo:"DN", color:"#0891b2", posted:"5 hours ago", desc:"Build beautiful, performant frontends for clients across the globe. Work 100% remote with a flexible schedule.", req:["3+ years React","Next.js & TypeScript","Portfolio of live projects"] },
+  { id:6, title:"Accounts & Finance Officer", company:"Balochistan Chamber of Commerce", location:"Quetta", type:"Full-Time", cat:"Finance", salary:"PKR 55k–75k", logo:"BC", color:"#b45309", posted:"Yesterday", desc:"Manage day-to-day accounting, prepare financial reports, and coordinate with external auditors.", req:["B.Com / ACCA Part","3 years accounting","QuickBooks / ERP knowledge"] },
+  { id:7, title:"Registered Nurse (ICU)", company:"Quetta Civil Hospital", location:"Quetta", type:"Full-Time", cat:"Healthcare", salary:"PKR 50k–65k", logo:"QC", color:"#0f766e", posted:"2 days ago", desc:"Provide specialized nursing care to critical patients in the ICU. Coordinate with doctors and manage patient health records.", req:["BSc Nursing","ICU certification preferred","Night shifts required"] },
+  { id:8, title:"Content Writer (Urdu/English)", company:"MediaBridge Pk", location:"Remote", type:"Part-Time", cat:"Sales", salary:"PKR 20k–35k", logo:"MB", color:"#c2410c", posted:"3 hours ago", desc:"Write engaging articles, social media captions, and marketing copy in both Urdu and English for a growing digital media brand.", req:["Strong writing skills both languages","SEO basics","Portfolio required"] },
+];
+
+const CATEGORIES = [
+  { name:"IT & Tech", icon:"💻", count:320, bg:"#eff6ff", accent:"#2563eb" },
+  { name:"Education", icon:"📚", count:210, bg:"#f0fdf4", accent:"#059669" },
+  { name:"Government", icon:"🏛️", count:185, bg:"#f5f3ff", accent:"#7c3aed" },
+  { name:"Healthcare", icon:"🏥", count:140, bg:"#f0fdfa", accent:"#0f766e" },
+  { name:"Sales & Marketing", icon:"📊", count:270, bg:"#fff7ed", accent:"#c2410c" },
+  { name:"Finance", icon:"💰", count:115, bg:"#fffbeb", accent:"#b45309" },
+  { name:"Engineering", icon:"⚙️", count:98, bg:"#fef2f2", accent:"#dc2626" },
+  { name:"Hospitality", icon:"🍽️", count:74, bg:"#fdf4ff", accent:"#a21caf" },
+];
+
+// ── STATE ──────────────────────────────────────────────
+let locationFilter = '';
+let visibleCount = 6;
+
+// ── NAVIGATION ────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(l => {
+    l.classList.toggle('active', l.getAttribute('onclick') && l.getAttribute('onclick').includes(`'${id}'`));
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (id === 'jobs') renderJobs();
+  if (id === 'categories') renderAllCats();
+  if (id === 'auth') renderAuthForm();
+}
+
+// ── JOB CARD HTML ──────────────────────────────────────
+function jobCardHTML(j) {
+  const typeBadge = j.type === 'Full-Time' ? 'badge-ft' :
+                    j.type === 'Part-Time' ? 'badge-pt' :
+                    j.type === 'Remote' ? 'badge-remote' : 'badge-govt';
+  return `
+  <div class="job-card" onclick="openModal(${j.id})">
+    <div class="flex items-start gap-3 mb-3">
+      <div class="company-logo" style="background:${j.color};">${j.logo}</div>
+      <div class="flex-1 min-w-0">
+        <h3 style="font-weight:600;font-size:0.95rem;color:var(--ink);line-height:1.3;">${j.title}</h3>
+        <div style="color:var(--muted);font-size:0.82rem;margin-top:2px;">${j.company}</div>
+      </div>
+      <span class="job-badge ${typeBadge}">${j.type}</span>
+    </div>
+    <div class="flex flex-wrap gap-3 text-sm" style="color:var(--muted);">
+      <span>📍 ${j.location}</span>
+      <span>🏷️ ${j.cat}</span>
+      <span>💵 ${j.salary}</span>
+    </div>
+    <div style="border-top:1px solid #f0ebe3;margin-top:14px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:0.78rem;color:#bbb;">Posted ${j.posted}</span>
+      <span style="color:var(--amber);font-size:0.82rem;font-weight:600;">View Details →</span>
+    </div>
+  </div>`;
+}
+
+// ── RENDER FEATURED ────────────────────────────────────
+function renderFeatured() {
+  const el = document.getElementById('featured-jobs');
+  if (!el) return;
+  el.innerHTML = JOBS.slice(0, 4).map(jobCardHTML).join('');
+}
+
+// ── RENDER HOME CATEGORIES ────────────────────────────
+function renderHomeCats() {
+  const el = document.getElementById('home-cats');
+  if (!el) return;
+  el.innerHTML = CATEGORIES.slice(0, 8).map(c => `
+    <div class="cat-card" style="background:${c.bg};" onclick="showSection('jobs')">
+      <div class="cat-icon">${c.icon}</div>
+      <div style="font-weight:700;font-size:0.97rem;color:${c.accent};">${c.name}</div>
+      <div style="font-size:0.78rem;color:${c.accent};opacity:0.7;margin-top:4px;">${c.count} jobs</div>
+    </div>`).join('');
+}
+
+// ── RENDER ALL CATS ────────────────────────────────────
+function renderAllCats() {
+  const el = document.getElementById('all-cats');
+  if (!el) return;
+  el.innerHTML = CATEGORIES.map(c => `
+    <div class="cat-card" style="background:${c.bg};" onclick="showSection('jobs')">
+      <div class="cat-icon">${c.icon}</div>
+      <div style="font-weight:700;font-size:1.05rem;color:${c.accent};margin-bottom:4px;">${c.name}</div>
+      <div style="font-size:0.8rem;color:${c.accent};opacity:0.65;">${c.count} active listings</div>
+      <div style="margin-top:12px;font-size:0.78rem;font-weight:600;letter-spacing:0.05em;color:${c.accent};">Browse → </div>
+    </div>`).join('');
+}
+
+// ── RENDER JOBS LIST ───────────────────────────────────
+function renderJobs() {
+  const search = (document.getElementById('jobs-search')?.value || '').toLowerCase();
+  const type   = document.getElementById('filter-type')?.value || '';
+  const cat    = document.getElementById('filter-cat')?.value || '';
+  const filtered = JOBS.filter(j => {
+    return (!search || j.title.toLowerCase().includes(search) || j.company.toLowerCase().includes(search))
+      && (!type || j.type === type)
+      && (!cat  || j.cat === cat)
+      && (!locationFilter || j.location === locationFilter || (locationFilter === 'Remote' && j.type === 'Remote'));
+  });
+  const el = document.getElementById('jobs-list');
+  if (!el) return;
+  el.innerHTML = filtered.slice(0, visibleCount).map(jobCardHTML).join('');
+  const loadBtn = document.getElementById('load-more');
+  if (loadBtn) loadBtn.style.display = filtered.length > visibleCount ? 'inline-block' : 'none';
+}
+
+function filterJobs() { visibleCount = 6; renderJobs(); }
+
+function filterPill(el, loc) {
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  locationFilter = loc;
+  filterJobs();
+}
+
+function loadMore() { visibleCount += 4; renderJobs(); }
+
+// ── MODAL ──────────────────────────────────────────────
+function openModal(id) {
+  const j = JOBS.find(x => x.id === id);
+  if (!j) return;
+  const modal = document.getElementById('job-detail-modal');
+  document.getElementById('modal-content').innerHTML = `
+    <div class="flex items-start gap-4 mb-5">
+      <div class="company-logo" style="background:${j.color};width:56px;height:56px;border-radius:12px;font-size:1.2rem;">${j.logo}</div>
+      <div>
+        <h2 class="display text-2xl font-bold" style="color:var(--ink);">${j.title}</h2>
+        <div style="color:var(--muted);font-size:0.9rem;">${j.company} · ${j.location}</div>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-6">
+      <span class="job-badge ${j.type==='Full-Time'?'badge-ft':j.type==='Part-Time'?'badge-pt':j.type==='Remote'?'badge-remote':'badge-govt'}">${j.type}</span>
+      <span style="font-size:0.78rem;background:#f5f0ea;padding:4px 10px;border-radius:999px;color:var(--muted);">${j.cat}</span>
+      <span style="font-size:0.78rem;background:#f5f0ea;padding:4px 10px;border-radius:999px;color:var(--muted);">${j.salary}</span>
+    </div>
+    <div class="section-label mb-2">About the Role</div>
+    <p style="color:var(--muted);line-height:1.75;font-size:0.92rem;margin-bottom:20px;">${j.desc}</p>
+    <div class="section-label mb-3">Requirements</div>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:28px;">
+      ${j.req.map(r=>`<li style="display:flex;align-items:start;gap:8px;font-size:0.9rem;color:var(--ink);"><span style="color:var(--sage);font-weight:700;margin-top:1px;">✓</span>${r}</li>`).join('')}
+    </ul>
+    <div style="display:flex;gap:12px;">
+      <button class="btn-primary" style="flex:1;padding:13px;" onclick="sendApplication('${j.title}', '${j.company}')">Apply Now</button>
+      <button class="btn-outline" onclick="closeModal()">Close</button>
+    </div>`;
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('job-detail-modal').classList.remove('open');
+}
+document.getElementById('job-detail-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── HERO SEARCH ────────────────────────────────────────
+function heroSearch() {
+  const q = document.getElementById('hero-search').value;
+  showSection('jobs');
+  setTimeout(() => {
+    const el = document.getElementById('jobs-search');
+    if (el) { el.value = q; filterJobs(); }
+  }, 100);
+}
+
+// ── AUTH ───────────────────────────────────────────────
+let authMode = 'login';
+let authRole = 'seeker';
+
+function renderAuthForm() {
+  const isLogin = authMode === 'login';
+  document.getElementById('auth-form').innerHTML = `
+    <div class="flex flex-col gap-4">
+      ${!isLogin ? `<div>
+        <label class="form-label">Full Name</label>
+        <input class="form-input" placeholder="Your full name" />
+      </div>` : ''}
+      <div>
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" placeholder="you@email.com" />
+      </div>
+      ${!isLogin && authRole === 'employer' ? `<div>
+        <label class="form-label">Company Name</label>
+        <input class="form-input" placeholder="Your organization" />
+      </div>` : ''}
+      <div>
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" placeholder="••••••••" />
+      </div>
+      ${!isLogin ? `<div>
+        <label class="form-label">Confirm Password</label>
+        <input class="form-input" type="password" placeholder="••••••••" />
+      </div>` : ''}
+      <button class="btn-primary w-full" style="padding:14px;font-size:0.97rem;margin-top:4px;" 
+        onclick="alert('${isLogin ? '✅ Logged in successfully! Welcome back.' : '🎉 Account created! Welcome to WorkBridge.'}')">
+        ${isLogin ? 'Login' : (authRole === 'seeker' ? 'Create Seeker Account' : 'Register as Employer')}
+      </button>
+      <p style="text-align:center;color:var(--muted);font-size:0.82rem;">
+        ${isLogin ? `Don't have an account? <a href="#" onclick="switchAuth('signup')" style="color:var(--amber);font-weight:600;">Sign Up</a>` 
+                  : `Already have an account? <a href="#" onclick="switchAuth('login')" style="color:var(--amber);font-weight:600;">Login</a>`}
+      </p>
+    </div>`;
+}
+
+function switchRole(role) {
+  authRole = role;
+  document.getElementById('tab-seeker').classList.toggle('active', role === 'seeker');
+  document.getElementById('tab-employer').classList.toggle('active', role === 'employer');
+  renderAuthForm();
+}
+
+function switchAuth(mode) {
+  authMode = mode;
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+  renderAuthForm();
+}
+
+// ── EMAIL FUNCTIONS ────────────────────────────────────
+const OWNER_EMAIL = 'qaimashrafsab@gmail.com';
+
+function sendContactForm() {
+  const inputs = document.querySelectorAll('#contact .form-input');
+  const name    = inputs[0]?.value || '';
+  const email   = inputs[1]?.value || '';
+  const subject = inputs[2]?.value || 'General Inquiry';
+  const message = inputs[3]?.value || '';
+  if (!name || !email || !message) { alert('Please fill in all required fields.'); return; }
+  const body = `Name: ${name}%0AEmail: ${email}%0A%0AMessage:%0A${encodeURIComponent(message)}`;
+  window.location.href = `mailto:${OWNER_EMAIL}?subject=WorkBridge Contact: ${encodeURIComponent(subject)}&body=${body}`;
+  setTimeout(() => alert('✅ Your email client has opened. Please send the email to reach us!'), 500);
+}
+
+function sendApplication(jobTitle, company) {
+  const body = `Hello,%0A%0AI am interested in applying for the position of ${encodeURIComponent(jobTitle)} at ${encodeURIComponent(company)}.%0A%0APlease find my details below:%0A%0AName: %0APhone: %0AExperience: %0A%0AThank you.`;
+  window.location.href = `mailto:${OWNER_EMAIL}?subject=Job Application: ${encodeURIComponent(jobTitle)} – ${encodeURIComponent(company)}&body=${body}`;
+  setTimeout(() => alert('✅ Your email client has opened with a pre-filled application. Fill in your details and send!'), 500);
+}
+
+function sendJobPost() {
+  const inputs = document.querySelectorAll('#post .form-input');
+  const title   = inputs[0]?.value || '';
+  const company = inputs[1]?.value || '';
+  if (!title || !company) { alert('Please fill in at least the Job Title and Company Name.'); return; }
+  const body = `New Job Posting Request%0A%0AJob Title: ${encodeURIComponent(title)}%0ACompany: ${encodeURIComponent(company)}%0A%0APlease review and publish this listing.`;
+  window.location.href = `mailto:${OWNER_EMAIL}?subject=New Job Post: ${encodeURIComponent(title)} – ${encodeURIComponent(company)}&body=${body}`;
+  setTimeout(() => alert('✅ Your email client has opened. Send the email and your job will be reviewed within 24 hours!'), 500);
+}
+
+// ── INIT ───────────────────────────────────────────────
+renderFeatured();
+renderHomeCats();
+renderAuthForm();
+</script>
+</body>
+</html>
